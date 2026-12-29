@@ -132,7 +132,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .choice.active { background: #26316a; }
 .choice[aria-selected="true"] { color: var(--gold); font-weight: 700; }
 .empty { padding: 14px; color: var(--sub); }
-#start .note { margin-top: 48px; color: var(--sub); font-size: .8rem; }
+#note { margin-top: 48px; color: var(--sub); font-size: .8rem; text-align: center; word-break: auto-phrase; text-wrap: balance; }
 
 /* 質問 */
 #count { color: var(--sub); font-variant-numeric: tabular-nums; }
@@ -170,9 +170,20 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .label { color: var(--sub); font-size: .9rem; }
 #members { margin-top: 28px; }
 #chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-#chips li { padding: 4px 16px; border: 1px solid var(--gold); border-radius: 999px; background: var(--panel); }
+#chips li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; border: 1px solid var(--gold); border-radius: 999px; background: var(--panel); }
+#chips img { width: 30px; height: 30px; margin-left: -10px; border-radius: 50%; object-fit: cover; background: #26316a; }
 #only { margin-top: 12px; word-break: auto-phrase; text-wrap: balance; }
 #match { margin-top: 32px; padding: 20px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+#match-image img {
+  display: block;
+  height: clamp(280px, 82vw, 320px);
+  aspect-ratio: 376 / 512;
+  margin: 12px auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--bg);
+}
 #match-name { font-size: 1.1rem; }
 #match-pct { color: var(--gold); font: 600 3rem/1.3 var(--serif); font-variant-numeric: tabular-nums; }
 #match-comment { word-break: auto-phrase; text-wrap: balance; }
@@ -225,7 +236,6 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
       </div>
     </div>
     <button type="button" class="primary" id="begin">診断をはじめる</button>
-    <p class="note">個人が作った非公式のファンコンテンツです。</p>
   </section>
 
   <section id="question" hidden>
@@ -251,6 +261,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     <p id="second"></p>
     <div id="match">
       <p class="label">推しとの相性</p>
+      <div id="match-image"></div>
       <p id="match-name"></p>
       <p id="match-pct"></p>
       <p id="match-comment"></p>
@@ -261,6 +272,8 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
       <button type="button" class="primary" id="retry">もう一度診断する</button>
     </div>
   </section>
+
+  <footer id="note">キャラクター画像 © HoYoverse / COGNOSPHERE。個人制作の非公式ファンコンテンツです</footer>
 </main>
 
 <script>
@@ -296,105 +309,111 @@ const CHARACTERS = {
   "純美": ["アルジェンティ"]
 };
 
-// 推しに選べる全プレイアブルキャラ（Ver.4.8時点）。path はゲーム内の運命、kana は並び順と検索に使う
+// 推しに選べる全プレイアブルキャラ（Ver.4.8時点）。path はゲーム内の運命、kana は並び順と検索、
+// id は StarRailRes の画像番号（画像がないキャラは id を省くと画像なしで表示する）
 const ROSTER = [
-  { name: "開拓者（壊滅）", path: "壊滅", kana: "かいたくしゃかいめつ" },
-  { name: "クラーラ", path: "壊滅", kana: "くらーら" },
-  { name: "刃", path: "壊滅", kana: "じん" },
-  { name: "丹恒・飲月", path: "壊滅", kana: "たんこういんげつ" },
-  { name: "鏡流", path: "壊滅", kana: "けいりゅう" },
-  { name: "ホタル", path: "壊滅", kana: "ほたる" },
-  { name: "雲璃", path: "壊滅", kana: "うんり" },
-  { name: "モーディス", path: "壊滅", kana: "もーでぃす" },
-  { name: "ファイノン", path: "壊滅", kana: "ふぁいのん" },
-  { name: "セイバー", path: "壊滅", kana: "せいばー" },
-  { name: "ギルガメッシュ", path: "壊滅", kana: "ぎるがめっしゅ" },
-  { name: "エレン", path: "壊滅", kana: "えれん" },
-  { name: "アーラン", path: "壊滅", kana: "あーらん" },
-  { name: "フック", path: "壊滅", kana: "ふっく" },
-  { name: "雪衣", path: "壊滅", kana: "せつい" },
-  { name: "ミーシャ", path: "壊滅", kana: "みーしゃ" },
-  { name: "彦卿", path: "巡狩", kana: "げんきょう" },
-  { name: "ゼーレ", path: "巡狩", kana: "ぜーれ" },
-  { name: "トパーズ&カブ", path: "巡狩", kana: "とぱーずあんどかぶ" },
-  { name: "Dr.レイシオ", path: "巡狩", kana: "どくたーれいしお" },
-  { name: "ブートヒル", path: "巡狩", kana: "ぶーとひる" },
-  { name: "飛霄", path: "巡狩", kana: "ひしょう" },
-  { name: "アーチャー", path: "巡狩", kana: "あーちゃー" },
-  { name: "不死途", path: "巡狩", kana: "しなず" },
-  { name: "丹恒", path: "巡狩", kana: "たんこう" },
-  { name: "素裳", path: "巡狩", kana: "すしょう" },
-  { name: "三月なのか（巡狩）", path: "巡狩", kana: "みつきなのかじゅんしゅ" },
-  { name: "モゼ", path: "巡狩", kana: "もぜ" },
-  { name: "姫子", path: "知恵", kana: "ひめこ" },
-  { name: "景元", path: "知恵", kana: "けいげん" },
-  { name: "アルジェンティ", path: "知恵", kana: "あるじぇんてぃ" },
-  { name: "ジェイド", path: "知恵", kana: "じぇいど" },
-  { name: "乱破", path: "知恵", kana: "らんは" },
-  { name: "マダム・ヘルタ", path: "知恵", kana: "まだむへるた" },
-  { name: "アナイクス", path: "知恵", kana: "あないくす" },
-  { name: "姫子・旅立ち", path: "知恵", kana: "ひめこたびだち" },
-  { name: "遠坂凛", path: "知恵", kana: "とおさかりん" },
-  { name: "ヘルタ", path: "知恵", kana: "へるた" },
-  { name: "セーバル", path: "知恵", kana: "せーばる" },
-  { name: "青雀", path: "知恵", kana: "せいじゃく" },
-  { name: "開拓者（調和）", path: "調和", kana: "かいたくしゃちょうわ" },
-  { name: "ブローニャ", path: "調和", kana: "ぶろーにゃ" },
-  { name: "ルアン・メェイ", path: "調和", kana: "るあんめぇい" },
-  { name: "花火", path: "調和", kana: "はなび" },
-  { name: "ロビン", path: "調和", kana: "ろびん" },
-  { name: "サンデー", path: "調和", kana: "さんでー" },
-  { name: "トリビー", path: "調和", kana: "とりびー" },
-  { name: "ケリュドラ", path: "調和", kana: "けりゅどら" },
-  { name: "アストラ・ヤオ", path: "調和", kana: "あすとらやお" },
-  { name: "アスター", path: "調和", kana: "あすたー" },
-  { name: "停雲", path: "調和", kana: "ていうん" },
-  { name: "御空", path: "調和", kana: "ぎょくう" },
-  { name: "寒鴉", path: "調和", kana: "かんあ" },
-  { name: "ヴェルト", path: "虚無", kana: "うぇると" },
-  { name: "銀狼", path: "虚無", kana: "ぎんろう" },
-  { name: "カフカ", path: "虚無", kana: "かふか" },
-  { name: "ブラックスワン", path: "虚無", kana: "ぶらっくすわん" },
-  { name: "黄泉", path: "虚無", kana: "よみ" },
-  { name: "椒丘", path: "虚無", kana: "しょうきゅう" },
-  { name: "帰忘の流離人", path: "虚無", kana: "きぼうのさすらいびと" },
-  { name: "サフェル", path: "虚無", kana: "さふぇる" },
-  { name: "セイレンス", path: "虚無", kana: "せいれんす" },
-  { name: "ダリア", path: "虚無", kana: "だりあ" },
-  { name: "千冶・刃", path: "虚無", kana: "せんやじん" },
-  { name: "サンポ", path: "虚無", kana: "さんぽ" },
-  { name: "ペラ", path: "虚無", kana: "ぺら" },
-  { name: "ルカ", path: "虚無", kana: "るか" },
-  { name: "桂乃芬", path: "虚無", kana: "けいないふん" },
-  { name: "開拓者（存護）", path: "存護", kana: "かいたくしゃそんご" },
-  { name: "ジェパード", path: "存護", kana: "じぇぱーど" },
-  { name: "符玄", path: "存護", kana: "ふげん" },
-  { name: "アベンチュリン", path: "存護", kana: "あべんちゅりん" },
-  { name: "丹恒・騰荒", path: "存護", kana: "たんこうとうこう" },
-  { name: "三月なのか（存護）", path: "存護", kana: "みつきなのかそんご" },
-  { name: "白露", path: "豊穣", kana: "びゃくろ" },
-  { name: "羅刹", path: "豊穣", kana: "らせつ" },
-  { name: "フォフォ", path: "豊穣", kana: "ふぉふぉ" },
-  { name: "霊砂", path: "豊穣", kana: "れいさ" },
-  { name: "ナターシャ", path: "豊穣", kana: "なたーしゃ" },
-  { name: "リンクス", path: "豊穣", kana: "りんくす" },
-  { name: "ギャラガー", path: "豊穣", kana: "ぎゃらがー" },
-  { name: "開拓者（記憶）", path: "記憶", kana: "かいたくしゃきおく" },
-  { name: "アグライア", path: "記憶", kana: "あぐらいあ" },
-  { name: "キャストリス", path: "記憶", kana: "きゃすとりす" },
-  { name: "ヒアンシー", path: "記憶", kana: "ひあんしー" },
-  { name: "長夜月", path: "記憶", kana: "ながよづき" },
-  { name: "キュレネ", path: "記憶", kana: "きゅれね" },
-  { name: "ロビン・夏空の歌", path: "記憶", kana: "ろびんなつぞらのうた" },
-  { name: "開拓者（愉悦）", path: "愉悦", kana: "かいたくしゃゆえつ" },
-  { name: "爻光", path: "愉悦", kana: "こうこう" },
-  { name: "火花", path: "愉悦", kana: "ひばな" },
-  { name: "銀狼LV.999", path: "愉悦", kana: "ぎんろうれべる999" },
-  { name: "緋英", path: "愉悦", kana: "ひえい" },
-  { name: "アベンチュリン・波と戯れる夏", path: "愉悦", kana: "あべんちゅりんなみとたわむれるなつ" },
-  { name: "パール", path: "愉悦", kana: "ぱーる" },
-  { name: "星神★アッハ", path: "愉悦", kana: "あいおーんあっは" }
+  { id: "8002", name: "開拓者（壊滅）", path: "壊滅", kana: "かいたくしゃかいめつ" },
+  { id: "1107", name: "クラーラ", path: "壊滅", kana: "くらーら" },
+  { id: "1205", name: "刃", path: "壊滅", kana: "じん" },
+  { id: "1213", name: "丹恒・飲月", path: "壊滅", kana: "たんこういんげつ" },
+  { id: "1212", name: "鏡流", path: "壊滅", kana: "けいりゅう" },
+  { id: "1310", name: "ホタル", path: "壊滅", kana: "ほたる" },
+  { id: "1221", name: "雲璃", path: "壊滅", kana: "うんり" },
+  { id: "1404", name: "モーディス", path: "壊滅", kana: "もーでぃす" },
+  { id: "1408", name: "ファイノン", path: "壊滅", kana: "ふぁいのん" },
+  { id: "1014", name: "セイバー", path: "壊滅", kana: "せいばー" },
+  { id: "1509", name: "ギルガメッシュ", path: "壊滅", kana: "ぎるがめっしゅ" },
+  { id: "1514", name: "エレン", path: "壊滅", kana: "えれん" },
+  { id: "1008", name: "アーラン", path: "壊滅", kana: "あーらん" },
+  { id: "1109", name: "フック", path: "壊滅", kana: "ふっく" },
+  { id: "1214", name: "雪衣", path: "壊滅", kana: "せつい" },
+  { id: "1312", name: "ミーシャ", path: "壊滅", kana: "みーしゃ" },
+  { id: "1209", name: "彦卿", path: "巡狩", kana: "げんきょう" },
+  { id: "1102", name: "ゼーレ", path: "巡狩", kana: "ぜーれ" },
+  { id: "1112", name: "トパーズ&カブ", path: "巡狩", kana: "とぱーずあんどかぶ" },
+  { id: "1305", name: "Dr.レイシオ", path: "巡狩", kana: "どくたーれいしお" },
+  { id: "1315", name: "ブートヒル", path: "巡狩", kana: "ぶーとひる" },
+  { id: "1220", name: "飛霄", path: "巡狩", kana: "ひしょう" },
+  { id: "1015", name: "アーチャー", path: "巡狩", kana: "あーちゃー" },
+  { id: "1504", name: "不死途", path: "巡狩", kana: "しなず" },
+  { id: "1002", name: "丹恒", path: "巡狩", kana: "たんこう" },
+  { id: "1206", name: "素裳", path: "巡狩", kana: "すしょう" },
+  { id: "1224", name: "三月なのか（巡狩）", path: "巡狩", kana: "みつきなのかじゅんしゅ" },
+  { id: "1223", name: "モゼ", path: "巡狩", kana: "もぜ" },
+  { id: "1003", name: "姫子", path: "知恵", kana: "ひめこ" },
+  { id: "1204", name: "景元", path: "知恵", kana: "けいげん" },
+  { id: "1302", name: "アルジェンティ", path: "知恵", kana: "あるじぇんてぃ" },
+  { id: "1314", name: "ジェイド", path: "知恵", kana: "じぇいど" },
+  { id: "1317", name: "乱破", path: "知恵", kana: "らんは" },
+  { id: "1401", name: "マダム・ヘルタ", path: "知恵", kana: "まだむへるた" },
+  { id: "1405", name: "アナイクス", path: "知恵", kana: "あないくす" },
+  { id: "1510", name: "姫子・旅立ち", path: "知恵", kana: "ひめこたびだち" },
+  { id: "1508", name: "遠坂凛", path: "知恵", kana: "とおさかりん" },
+  { id: "1013", name: "ヘルタ", path: "知恵", kana: "へるた" },
+  { id: "1103", name: "セーバル", path: "知恵", kana: "せーばる" },
+  { id: "1201", name: "青雀", path: "知恵", kana: "せいじゃく" },
+  { id: "8006", name: "開拓者（調和）", path: "調和", kana: "かいたくしゃちょうわ" },
+  { id: "1101", name: "ブローニャ", path: "調和", kana: "ぶろーにゃ" },
+  { id: "1303", name: "ルアン・メェイ", path: "調和", kana: "るあんめぇい" },
+  { id: "1306", name: "花火", path: "調和", kana: "はなび" },
+  { id: "1309", name: "ロビン", path: "調和", kana: "ろびん" },
+  { id: "1313", name: "サンデー", path: "調和", kana: "さんでー" },
+  { id: "1403", name: "トリビー", path: "調和", kana: "とりびー" },
+  { id: "1412", name: "ケリュドラ", path: "調和", kana: "けりゅどら" },
+  { id: "1515", name: "アストラ・ヤオ", path: "調和", kana: "あすとらやお" },
+  { id: "1009", name: "アスター", path: "調和", kana: "あすたー" },
+  { id: "1202", name: "停雲", path: "調和", kana: "ていうん" },
+  { id: "1207", name: "御空", path: "調和", kana: "ぎょくう" },
+  { id: "1215", name: "寒鴉", path: "調和", kana: "かんあ" },
+  { id: "1004", name: "ヴェルト", path: "虚無", kana: "うぇると" },
+  { id: "1006", name: "銀狼", path: "虚無", kana: "ぎんろう" },
+  { id: "1005", name: "カフカ", path: "虚無", kana: "かふか" },
+  { id: "1307", name: "ブラックスワン", path: "虚無", kana: "ぶらっくすわん" },
+  { id: "1308", name: "黄泉", path: "虚無", kana: "よみ" },
+  { id: "1218", name: "椒丘", path: "虚無", kana: "しょうきゅう" },
+  { id: "1225", name: "帰忘の流離人", path: "虚無", kana: "きぼうのさすらいびと" },
+  { id: "1406", name: "サフェル", path: "虚無", kana: "さふぇる" },
+  { id: "1410", name: "セイレンス", path: "虚無", kana: "せいれんす" },
+  { id: "1321", name: "ダリア", path: "虚無", kana: "だりあ" },
+  { id: "1507", name: "千冶・刃", path: "虚無", kana: "せんやじん" },
+  { id: "1108", name: "サンポ", path: "虚無", kana: "さんぽ" },
+  { id: "1106", name: "ペラ", path: "虚無", kana: "ぺら" },
+  { id: "1111", name: "ルカ", path: "虚無", kana: "るか" },
+  { id: "1210", name: "桂乃芬", path: "虚無", kana: "けいないふん" },
+  { id: "8004", name: "開拓者（存護）", path: "存護", kana: "かいたくしゃそんご" },
+  { id: "1104", name: "ジェパード", path: "存護", kana: "じぇぱーど" },
+  { id: "1208", name: "符玄", path: "存護", kana: "ふげん" },
+  { id: "1304", name: "アベンチュリン", path: "存護", kana: "あべんちゅりん" },
+  { id: "1414", name: "丹恒・騰荒", path: "存護", kana: "たんこうとうこう" },
+  { id: "1001", name: "三月なのか（存護）", path: "存護", kana: "みつきなのかそんご" },
+  { id: "1211", name: "白露", path: "豊穣", kana: "びゃくろ" },
+  { id: "1203", name: "羅刹", path: "豊穣", kana: "らせつ" },
+  { id: "1217", name: "フォフォ", path: "豊穣", kana: "ふぉふぉ" },
+  { id: "1222", name: "霊砂", path: "豊穣", kana: "れいさ" },
+  { id: "1105", name: "ナターシャ", path: "豊穣", kana: "なたーしゃ" },
+  { id: "1110", name: "リンクス", path: "豊穣", kana: "りんくす" },
+  { id: "1301", name: "ギャラガー", path: "豊穣", kana: "ぎゃらがー" },
+  { id: "8008", name: "開拓者（記憶）", path: "記憶", kana: "かいたくしゃきおく" },
+  { id: "1402", name: "アグライア", path: "記憶", kana: "あぐらいあ" },
+  { id: "1407", name: "キャストリス", path: "記憶", kana: "きゃすとりす" },
+  { id: "1409", name: "ヒアンシー", path: "記憶", kana: "ひあんしー" },
+  { id: "1413", name: "長夜月", path: "記憶", kana: "ながよづき" },
+  { id: "1415", name: "キュレネ", path: "記憶", kana: "きゅれね" },
+  { id: "1512", name: "ロビン・夏空の歌", path: "記憶", kana: "ろびんなつぞらのうた" },
+  { id: "8010", name: "開拓者（愉悦）", path: "愉悦", kana: "かいたくしゃゆえつ" },
+  { id: "1502", name: "爻光", path: "愉悦", kana: "こうこう" },
+  { id: "1501", name: "火花", path: "愉悦", kana: "ひばな" },
+  { id: "1506", name: "銀狼LV.999", path: "愉悦", kana: "ぎんろうれべる999" },
+  { id: "1505", name: "緋英", path: "愉悦", kana: "ひえい" },
+  { id: "1513", name: "アベンチュリン・波と戯れる夏", path: "愉悦", kana: "あべんちゅりんなみとたわむれるなつ" },
+  { id: "1503", name: "パール", path: "愉悦", kana: "ぱーる" },
+  { id: "1511", name: "星神★アッハ", path: "愉悦", kana: "あいおーんあっは" }
 ];
+
+// キャラ画像の読み込み元（リポジトリには画像を置かない）
+const IMAGE_BASE = "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master";
+// 代表チップの名前が ROSTER の表記と違うキャラは、どのエントリのアイコンを使うかをここで決める
+const CHIP_ICON = { "開拓者": "開拓者（壊滅）", "三月なのか": "三月なのか（存護）", "トパーズ": "トパーズ&カブ" };
 
 // 運命どうしの相性（順序は問わない）
 const GOOD_PAIRS = [
@@ -748,6 +767,7 @@ $("oshi-clear").addEventListener("click", () => pick(null));
 
 function show(id) {
   for (const s of ["start", "question", "result"]) $(s).hidden = s !== id;
+  $("note").hidden = id === "question";
   window.scrollTo(0, 0);
   $(id).querySelector("h1, h2").focus({ preventScroll: true });
 }
@@ -801,6 +821,18 @@ function forward() {
   });
 }
 
+// 画像要素の配列を返す。id がなければ空。読み込めなかった画像は隠し、診断はそのまま使える
+function characterImage(character, folder, alt) {
+  if (!character?.id) return [];
+  const img = document.createElement("img");
+  img.addEventListener("error", () => { img.hidden = true; });
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.alt = alt;
+  img.src = `${IMAGE_BASE}/${folder}/${character.id}.png`;
+  return [img];
+}
+
 function renderResult() {
   const ranking = rank(answers);
   const [first, second] = ranking;
@@ -823,7 +855,8 @@ function renderResult() {
     const members = CHARACTERS[first.name];
     $("chips").replaceChildren(...members.map(member => {
       const li = document.createElement("li");
-      li.textContent = member;
+      const entry = ROSTER.find(c => c.name === (CHIP_ICON[member] || member));
+      li.append(...characterImage(entry, "icon/character", ""), member);  // 名前が隣にあるので alt は空
       return li;
     }));
     $("only").hidden = members.length > 1;
@@ -831,6 +864,7 @@ function renderResult() {
   }
 
   $("match").hidden = !match;
+  $("match-image").replaceChildren(...(match ? characterImage(oshi, "image/character_preview", oshi.name) : []));
   if (match) {
     const suffix = `（${oshi.path}）`;  // 「開拓者（記憶）」のように名前に含む場合は重ねない
     $("match-name").textContent = oshi.name.endsWith(suffix) ? oshi.name : oshi.name + suffix;

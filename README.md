@@ -24,4 +24,6 @@
 
 ---
 
-個人が作った非公式のファンコンテンツです。
+キャラクター画像 © HoYoverse / COGNOSPHERE。個人制作の非公式ファンコンテンツです。
+
+画像はこのリポジトリに含めず、結果画面で [StarRailRes](https://github.com/Mar-7th/StarRailRes) から読み込みます。読み込めない場合も、画像なしで診断できます。
