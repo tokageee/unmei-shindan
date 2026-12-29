@@ -279,9 +279,10 @@ const BAD_PAIRS = [
   ["虚無", "調和"], ["壊滅", "豊穣"], ["巡狩", "虚無"], ["純美", "壊滅"], ["開拓", "虚無"]
 ];
 
-// [この％以上なら, コメント]
+// 結果と推しが同じ運命のとき（相性は必ず100%）
+const SAME_PATH_COMMENT = "同じ運命を歩む者同士。説明は不要でしょう";
+// 違う運命のとき。[この％以上なら, コメント]
 const MATCH_COMMENTS = [
-  [90, "同じ運命を歩む者同士。説明は不要でしょう"],
   [70, "違う道でも、向かう先は近い"],
   [50, "ぶつかることもあるが、それも含めて悪くない"],
   [0, "正反対だからこそ、惹かれ合うのかもしれない"]
@@ -470,7 +471,8 @@ function matchPercent(ranking, path) {
   return Math.min(100, Math.round(base + ratio * 100 * 0.2));
 }
 
-const matchComment = percent => MATCH_COMMENTS.find(([min]) => percent >= min)[1];
+const matchComment = (percent, samePath) =>
+  samePath ? SAME_PATH_COMMENT : MATCH_COMMENTS.find(([min]) => percent >= min)[1];
 
 // match は { name, percent }。推しが未選択なら null
 function shareText(name, ranking, match) {
@@ -593,7 +595,7 @@ function renderResult() {
   if (match) {
     $("match-name").textContent = `${match.name}（${oshiPath}）`;
     $("match-pct").textContent = `${match.percent}%`;
-    $("match-comment").textContent = matchComment(match.percent);
+    $("match-comment").textContent = matchComment(match.percent, oshiPath === first.name);
   }
 
   share = shareText(name, ranking, match);
