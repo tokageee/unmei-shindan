@@ -7,6 +7,7 @@
 <title>スターレイル運命診断</title>
 <style>
 :root {
+  color-scheme: dark;
   --bg: #060a1c;
   --panel: #0f1633;
   --line: #39436f;
@@ -96,6 +97,20 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 #start { text-align: center; }
 #start h1 { font-size: clamp(2.1rem, 9.5vw, 3.6rem); color: var(--gold); }
 #start .lead { margin: 20px 0 36px; }
+.fields { display: grid; gap: 16px; max-width: 360px; margin: 0 auto 32px; text-align: left; }
+.fields label { display: block; margin-bottom: 4px; color: var(--sub); font-size: .9rem; }
+.fields input, .fields select {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.fields input::placeholder { color: var(--sub); opacity: 1; }
+.fields :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 #start .note { margin-top: 48px; color: var(--sub); font-size: .8rem; }
 
 /* 質問 */
@@ -114,7 +129,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   text-align: left;
   line-height: 1.5;
 }
-.option.none { background: transparent; color: var(--sub); }
+.option.none { color: var(--sub); }
 .option[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold); }
 @media (hover: hover) {
   .option:hover { border-color: var(--gold); }
@@ -131,6 +146,26 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 #desc { font-size: 1.1rem; word-break: auto-phrase; text-wrap: balance; }
 #second { margin-top: 24px; color: var(--sub); }
 #second b { color: var(--text); font-family: var(--serif); font-size: 1.25em; }
+.label { color: var(--sub); font-size: .9rem; }
+#members { margin-top: 28px; }
+#chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+#chips li { padding: 4px 16px; border: 1px solid var(--gold); border-radius: 999px; background: var(--panel); }
+#only { margin-top: 12px; word-break: auto-phrase; text-wrap: balance; }
+#match { margin-top: 32px; padding: 20px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+#match-name { font-size: 1.1rem; }
+#match-pct { color: var(--gold); font: 600 3rem/1.3 var(--serif); font-variant-numeric: tabular-nums; }
+#match-comment { word-break: auto-phrase; text-wrap: balance; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.secondary {
+  min-width: 13em;
+  min-height: 56px;
+  padding: 12px 24px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--gold);
+  font-weight: 700;
+}
 #scores { list-style: none; margin: 40px 0; padding: 0; text-align: left; }
 #scores li {
   display: grid;
@@ -153,6 +188,16 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   <section id="start">
     <h1 tabindex="-1">スターレイル<br>運命診断</h1>
     <p class="lead">20の質問で、あなたが歩む運命を占います。</p>
+    <div class="fields">
+      <div>
+        <label for="name">名前（任意）</label>
+        <input id="name" type="text" placeholder="12文字まで" autocomplete="off">
+      </div>
+      <div>
+        <label for="oshi">推しキャラ（任意）</label>
+        <select id="oshi"><option value="">選択しない</option></select>
+      </div>
+    </div>
     <button type="button" class="primary" id="begin">診断をはじめる</button>
     <p class="note">個人が作った非公式のファンコンテンツです。</p>
   </section>
@@ -172,9 +217,23 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     <p id="lead"></p>
     <h2 id="first" tabindex="-1"></h2>
     <p id="desc"></p>
+    <div id="members">
+      <p class="label">この運命を歩むキャラ</p>
+      <ul id="chips"></ul>
+      <p id="only"></p>
+    </div>
     <p id="second"></p>
+    <div id="match">
+      <p class="label">推しとの相性</p>
+      <p id="match-name"></p>
+      <p id="match-pct"></p>
+      <p id="match-comment"></p>
+    </div>
     <ul id="scores" aria-label="全運命のスコア"></ul>
-    <button type="button" class="primary" id="retry">もう一度診断する</button>
+    <div class="actions">
+      <button type="button" class="secondary" id="copy" aria-live="polite">結果をコピー</button>
+      <button type="button" class="primary" id="retry">もう一度診断する</button>
+    </div>
   </section>
 </main>
 
@@ -195,6 +254,38 @@ const PATHS = {
   "愉悦": "面白ければ、それが正解",
   "純美": "美しいかどうかが、すべての基準"
 };
+
+// 運命ごとの代表キャラ（結果画面のチップと、推しキャラの選択肢に使う）
+const CHARACTERS = {
+  "開拓": ["開拓者", "三月なのか", "丹恒", "姫子"],
+  "壊滅": ["ファイノン", "刃", "クラーラ", "雲璃"],
+  "巡狩": ["ブートヒル", "Dr.レイシオ", "ゼーレ", "トパーズ"],
+  "知恵": ["アナイクス", "マダム・ヘルタ", "ジェイド", "景元"],
+  "調和": ["サンデー", "ロビン", "トリビー", "ケリュドラ"],
+  "虚無": ["黄泉", "カフカ", "銀狼", "ブラックスワン"],
+  "存護": ["アベンチュリン", "符玄", "丹恒・騰荒", "ジェパード"],
+  "豊穣": ["ヒアンシー", "霊砂", "フォフォ", "羅刹"],
+  "記憶": ["キュレネ", "キャストリス", "長夜月", "アグライア"],
+  "愉悦": ["星神★アッハ", "銀狼LV.999", "爻光", "パール"],
+  "純美": ["アルジェンティ"]
+};
+
+// 運命どうしの相性（順序は問わない）
+const GOOD_PAIRS = [
+  ["知恵", "愉悦"], ["調和", "愉悦"], ["存護", "豊穣"], ["記憶", "純美"],
+  ["開拓", "調和"], ["巡狩", "壊滅"], ["虚無", "愉悦"], ["知恵", "記憶"]
+];
+const BAD_PAIRS = [
+  ["虚無", "調和"], ["壊滅", "豊穣"], ["巡狩", "虚無"], ["純美", "壊滅"], ["開拓", "虚無"]
+];
+
+// [この％以上なら, コメント]
+const MATCH_COMMENTS = [
+  [90, "同じ運命を歩む者同士。説明は不要でしょう"],
+  [70, "違う道でも、向かう先は近い"],
+  [50, "ぶつかることもあるが、それも含めて悪くない"],
+  [0, "正反対だからこそ、惹かれ合うのかもしれない"]
+];
 
 // options: [選択肢の文, { 運命名: 点数 }]
 const QUESTIONS = [
@@ -364,12 +455,53 @@ function rank(answers) {
       b.raw - a.raw);                   // 3. 生の合計点（それも同じなら PATHS の並び順）
 }
 
+/* ===== 推しキャラとの相性 ===== */
+const hasPair = (pairs, a, b) => pairs.some(p => p.includes(a) && p.includes(b));
+
+// ranking は rank() の結果、path は推しの運命
+function matchPercent(ranking, path) {
+  const [first, second] = ranking;
+  let base = 55;
+  if (path === first.name) base = 100;
+  else if (path === second.name && second.raw > 0) base = 85;  // 0点の2位は画面に出ないので数えない
+  else if (hasPair(GOOD_PAIRS, first.name, path)) base = 75;
+  else if (hasPair(BAD_PAIRS, first.name, path)) base = 35;
+  const { ratio } = ranking.find(r => r.name === path);
+  return Math.min(100, Math.round(base + ratio * 100 * 0.2));
+}
+
+const matchComment = percent => MATCH_COMMENTS.find(([min]) => percent >= min)[1];
+
+// match は { name, percent }。推しが未選択なら null
+function shareText(name, ranking, match) {
+  const [first, second] = ranking;
+  const owner = name ? `${name}の` : "";
+  if (first.raw === 0) return `${owner}運命はまだ定まっていない #運命診断`;
+  return `${owner}運命は【${first.name}】でした`
+    + (second.raw > 0 ? `（2位: ${second.name}）` : "")
+    + (match ? `推しの${match.name}との相性は${match.percent}%` : "")
+    + " #運命診断";
+}
+
 /* ===== 画面 ===== */
 const $ = id => document.getElementById(id);
 const FADE_MS = 200;
+const NAME_LIMIT = 12;
+const COPY_LABEL = $("copy").textContent;
 let answers = [];
 let current = 0;
 let busy = false;
+let share = "";
+let copyTimer;
+
+const readName = () => Array.from($("name").value.trim()).slice(0, NAME_LIMIT).join("").trim();
+
+$("oshi").append(...NAMES.map(path => {
+  const group = document.createElement("optgroup");
+  group.label = path;
+  group.append(...CHARACTERS[path].map(name => new Option(name, name)));
+  return group;
+}));
 
 function show(id) {
   for (const s of ["start", "question", "result"]) $(s).hidden = s !== id;
@@ -431,7 +563,12 @@ function renderResult() {
   const [first, second] = ranking;
   const decided = first.raw > 0;  // 全問「どれも違う」なら1位は決められない
 
-  $("lead").textContent = decided ? "あなたの運命は" : "診断結果";
+  const name = readName();
+  const oshi = $("oshi").value;
+  const oshiPath = NAMES.find(path => CHARACTERS[path].includes(oshi));
+  const match = decided && oshi ? { name: oshi, percent: matchPercent(ranking, oshiPath) } : null;
+
+  $("lead").textContent = decided ? `${name || "あなた"}の運命は` : "診断結果";
   $("first").textContent = decided ? first.name : "まだ運命は定まっていない";
   $("first").classList.toggle("undecided", !decided);
   $("desc").textContent = decided ? PATHS[first.name] : "どの運命にも点が入りませんでした";
@@ -439,6 +576,29 @@ function renderResult() {
   const b = document.createElement("b");
   b.textContent = second.name;
   $("second").replaceChildren("あなたの中には ", b, " も眠っている");
+
+  $("members").hidden = !decided;
+  if (decided) {
+    const members = CHARACTERS[first.name];
+    $("chips").replaceChildren(...members.map(member => {
+      const li = document.createElement("li");
+      li.textContent = member;
+      return li;
+    }));
+    $("only").hidden = members.length > 1;
+    $("only").textContent = `${first.name}を歩む者は、${members[0]}ただ一人`;
+  }
+
+  $("match").hidden = !match;
+  if (match) {
+    $("match-name").textContent = `${match.name}（${oshiPath}）`;
+    $("match-pct").textContent = `${match.percent}%`;
+    $("match-comment").textContent = matchComment(match.percent);
+  }
+
+  share = shareText(name, ranking, match);
+  clearTimeout(copyTimer);
+  $("copy").textContent = COPY_LABEL;
 
   $("scores").replaceChildren(...ranking.map((r, i) => {
     const pct = Math.round(r.ratio * 100);
@@ -453,6 +613,32 @@ function renderResult() {
   show("result");
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // クリップボードAPIが使えない環境向け
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.readOnly = true;
+    area.style.cssText = "position:fixed;top:0;opacity:0";
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    $("copy").focus({ preventScroll: true });
+    return ok;
+  }
+}
+
+$("name").addEventListener("change", () => { $("name").value = readName(); });
+$("copy").addEventListener("click", async () => {
+  const ok = await copyText(share);
+  $("copy").textContent = ok ? "コピーしました" : "コピーできませんでした";
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { $("copy").textContent = COPY_LABEL; }, 2000);
+});
 $("begin").addEventListener("click", () => transition(() => {
   answers = [];
   current = 0;
