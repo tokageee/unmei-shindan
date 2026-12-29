@@ -281,7 +281,7 @@ const PATHS = {
   "純美": "美しいかどうかが、すべての基準"
 };
 
-// 運命ごとの代表キャラ（結果画面のチップ用。推しキャラの運命は ROSTER で決まる）
+// 運命ごとの代表キャラ（結果画面のチップ用。ここにいる推しは、結果がその運命なら相性100%）
 const CHARACTERS = {
   "開拓": ["開拓者", "三月なのか", "丹恒", "姫子"],
   "壊滅": ["ファイノン", "刃", "クラーラ", "雲璃"],
@@ -405,7 +405,7 @@ const BAD_PAIRS = [
   ["虚無", "調和"], ["壊滅", "豊穣"], ["巡狩", "虚無"], ["純美", "壊滅"], ["開拓", "虚無"]
 ];
 
-// 結果と推しが同じ運命のとき（相性は必ず100%）
+// 結果と推しが同じ運命のとき（代表チップの例外も含む。相性は必ず100%）
 const SAME_PATH_COMMENT = "同じ運命を歩む者同士。説明は不要でしょう";
 // 違う運命のとき。[この％以上なら, コメント]
 const MATCH_COMMENTS = [
@@ -585,11 +585,18 @@ function rank(answers) {
 /* ===== 推しキャラとの相性 ===== */
 const hasPair = (pairs, a, b) => pairs.some(p => p.includes(a) && p.includes(b));
 
-// ranking は rank() の結果、path は推しの運命
-function matchPercent(ranking, path) {
+// 結果と同じ運命か。例外として、ゲーム内の運命が違っても、結果の代表チップにいるキャラは同じ運命とみなす。
+// 「開拓者（記憶）」のような運命違いは、（）を除いた名前でチップと比べる
+const isSamePath = (character, resultPath) =>
+  character.path === resultPath
+  || CHARACTERS[resultPath].includes(character.name.replace(/（.*）$/, ""));
+
+// ranking は rank() の結果、character は推し（ROSTER の要素）
+function matchPercent(ranking, character) {
   const [first, second] = ranking;
+  const { path } = character;
   let base = 55;
-  if (path === first.name) base = 100;
+  if (isSamePath(character, first.name)) base = 100;
   else if (path === second.name && second.raw > 0) base = 85;  // 0点の2位は画面に出ないので数えない
   else if (hasPair(GOOD_PAIRS, first.name, path)) base = 75;
   else if (hasPair(BAD_PAIRS, first.name, path)) base = 35;
@@ -800,7 +807,7 @@ function renderResult() {
   const decided = first.raw > 0;  // 全問「どれも違う」なら1位は決められない
 
   const name = readName();
-  const match = decided && oshi ? { name: oshi.name, percent: matchPercent(ranking, oshi.path) } : null;
+  const match = decided && oshi ? { name: oshi.name, percent: matchPercent(ranking, oshi) } : null;
 
   $("lead").textContent = decided ? `${name || "あなた"}の運命は` : "診断結果";
   $("first").textContent = decided ? first.name : "まだ運命は定まっていない";
@@ -828,7 +835,7 @@ function renderResult() {
     const suffix = `（${oshi.path}）`;  // 「開拓者（記憶）」のように名前に含む場合は重ねない
     $("match-name").textContent = oshi.name.endsWith(suffix) ? oshi.name : oshi.name + suffix;
     $("match-pct").textContent = `${match.percent}%`;
-    $("match-comment").textContent = matchComment(match.percent, oshi.path === first.name);
+    $("match-comment").textContent = matchComment(match.percent, isSamePath(oshi, first.name));
   }
 
   share = shareText(name, ranking, match);
