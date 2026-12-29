@@ -176,9 +176,8 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 #match { margin-top: 32px; padding: 20px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 #match-image img {
   display: block;
-  width: clamp(240px, 72vw, 300px);
-  max-width: 100%;
-  aspect-ratio: 1;
+  height: clamp(280px, 82vw, 320px);
+  aspect-ratio: 376 / 512;
   margin: 12px auto;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -865,7 +864,7 @@ function renderResult() {
   }
 
   $("match").hidden = !match;
-  $("match-image").replaceChildren(...(match ? characterImage(oshi, "image/character_portrait", oshi.name) : []));
+  $("match-image").replaceChildren(...(match ? characterImage(oshi, "image/character_preview", oshi.name) : []));
   if (match) {
     const suffix = `（${oshi.path}）`;  // 「開拓者（記憶）」のように名前に含む場合は重ねない
     $("match-name").textContent = oshi.name.endsWith(suffix) ? oshi.name : oshi.name + suffix;
