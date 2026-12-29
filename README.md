@@ -20,7 +20,7 @@
 
 ## 手元で動かす
 
-`index.html` をブラウザで開くだけです。インストールは不要です。質問と配点は `index.html` の `QUESTIONS`、代表キャラは `CHARACTERS` で編集できます。
+`index.html` をブラウザで開くだけです。インストールは不要です。質問と配点は `index.html` の `QUESTIONS`、結果画面の代表キャラは `CHARACTERS`、推しに選べるキャラは `ROSTER`（Ver.4.8時点の全プレイアブルキャラ）で編集できます。
 
 ---
 

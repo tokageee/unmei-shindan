@@ -99,7 +99,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 #start .lead { margin: 20px 0 36px; }
 .fields { display: grid; gap: 16px; max-width: 360px; margin: 0 auto 32px; text-align: left; }
 .fields label { display: block; margin-bottom: 4px; color: var(--sub); font-size: .9rem; }
-.fields input, .fields select {
+.fields input {
   width: 100%;
   min-height: 52px;
   padding: 10px 14px;
@@ -111,6 +111,27 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 }
 .fields input::placeholder { color: var(--sub); opacity: 1; }
 .fields :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.picker { position: relative; }
+#oshi { padding-right: 52px; scroll-margin-top: 48px; }
+#oshi-clear { position: absolute; top: 2px; right: 2px; width: 48px; height: 48px; border: 0; background: none; color: var(--sub); font-size: 1.4rem; line-height: 1; }
+#oshi-list {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.group-name { position: sticky; top: 0; padding: 6px 14px; background: #1a2350; color: var(--gold); font-size: .85rem; }
+.choice { min-height: 48px; padding: 10px 14px; cursor: pointer; }
+.choice.active { background: #26316a; }
+.choice[aria-selected="true"] { color: var(--gold); font-weight: 700; }
+.empty { padding: 14px; color: var(--sub); }
 #start .note { margin-top: 48px; color: var(--sub); font-size: .8rem; }
 
 /* 質問 */
@@ -195,7 +216,12 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
       </div>
       <div>
         <label for="oshi">推しキャラ（任意）</label>
-        <select id="oshi"><option value="">選択しない</option></select>
+        <div class="picker">
+          <input id="oshi" type="text" role="combobox" placeholder="名前で検索" autocomplete="off"
+            aria-autocomplete="list" aria-expanded="false" aria-controls="oshi-list">
+          <button type="button" id="oshi-clear" aria-label="推しキャラの選択を解除" hidden>×</button>
+          <div id="oshi-list" role="listbox" aria-label="推しキャラ" hidden></div>
+        </div>
       </div>
     </div>
     <button type="button" class="primary" id="begin">診断をはじめる</button>
@@ -255,7 +281,7 @@ const PATHS = {
   "純美": "美しいかどうかが、すべての基準"
 };
 
-// 運命ごとの代表キャラ（結果画面のチップと、推しキャラの選択肢に使う）
+// 運命ごとの代表キャラ（結果画面のチップ用。推しキャラの運命は ROSTER で決まる）
 const CHARACTERS = {
   "開拓": ["開拓者", "三月なのか", "丹恒", "姫子"],
   "壊滅": ["ファイノン", "刃", "クラーラ", "雲璃"],
@@ -269,6 +295,106 @@ const CHARACTERS = {
   "愉悦": ["星神★アッハ", "銀狼LV.999", "爻光", "パール"],
   "純美": ["アルジェンティ"]
 };
+
+// 推しに選べる全プレイアブルキャラ（Ver.4.8時点）。path はゲーム内の運命、kana は並び順と検索に使う
+const ROSTER = [
+  { name: "開拓者（壊滅）", path: "壊滅", kana: "かいたくしゃかいめつ" },
+  { name: "クラーラ", path: "壊滅", kana: "くらーら" },
+  { name: "刃", path: "壊滅", kana: "じん" },
+  { name: "丹恒・飲月", path: "壊滅", kana: "たんこういんげつ" },
+  { name: "鏡流", path: "壊滅", kana: "けいりゅう" },
+  { name: "ホタル", path: "壊滅", kana: "ほたる" },
+  { name: "雲璃", path: "壊滅", kana: "うんり" },
+  { name: "モーディス", path: "壊滅", kana: "もーでぃす" },
+  { name: "ファイノン", path: "壊滅", kana: "ふぁいのん" },
+  { name: "セイバー", path: "壊滅", kana: "せいばー" },
+  { name: "ギルガメッシュ", path: "壊滅", kana: "ぎるがめっしゅ" },
+  { name: "エレン", path: "壊滅", kana: "えれん" },
+  { name: "アーラン", path: "壊滅", kana: "あーらん" },
+  { name: "フック", path: "壊滅", kana: "ふっく" },
+  { name: "雪衣", path: "壊滅", kana: "せつい" },
+  { name: "ミーシャ", path: "壊滅", kana: "みーしゃ" },
+  { name: "彦卿", path: "巡狩", kana: "げんきょう" },
+  { name: "ゼーレ", path: "巡狩", kana: "ぜーれ" },
+  { name: "トパーズ&カブ", path: "巡狩", kana: "とぱーずあんどかぶ" },
+  { name: "Dr.レイシオ", path: "巡狩", kana: "どくたーれいしお" },
+  { name: "ブートヒル", path: "巡狩", kana: "ぶーとひる" },
+  { name: "飛霄", path: "巡狩", kana: "ひしょう" },
+  { name: "アーチャー", path: "巡狩", kana: "あーちゃー" },
+  { name: "不死途", path: "巡狩", kana: "しなず" },
+  { name: "丹恒", path: "巡狩", kana: "たんこう" },
+  { name: "素裳", path: "巡狩", kana: "すしょう" },
+  { name: "三月なのか（巡狩）", path: "巡狩", kana: "みつきなのかじゅんしゅ" },
+  { name: "モゼ", path: "巡狩", kana: "もぜ" },
+  { name: "姫子", path: "知恵", kana: "ひめこ" },
+  { name: "景元", path: "知恵", kana: "けいげん" },
+  { name: "アルジェンティ", path: "知恵", kana: "あるじぇんてぃ" },
+  { name: "ジェイド", path: "知恵", kana: "じぇいど" },
+  { name: "乱破", path: "知恵", kana: "らんは" },
+  { name: "マダム・ヘルタ", path: "知恵", kana: "まだむへるた" },
+  { name: "アナイクス", path: "知恵", kana: "あないくす" },
+  { name: "姫子・旅立ち", path: "知恵", kana: "ひめこたびだち" },
+  { name: "遠坂凛", path: "知恵", kana: "とおさかりん" },
+  { name: "ヘルタ", path: "知恵", kana: "へるた" },
+  { name: "セーバル", path: "知恵", kana: "せーばる" },
+  { name: "青雀", path: "知恵", kana: "せいじゃく" },
+  { name: "開拓者（調和）", path: "調和", kana: "かいたくしゃちょうわ" },
+  { name: "ブローニャ", path: "調和", kana: "ぶろーにゃ" },
+  { name: "ルアン・メェイ", path: "調和", kana: "るあんめぇい" },
+  { name: "花火", path: "調和", kana: "はなび" },
+  { name: "ロビン", path: "調和", kana: "ろびん" },
+  { name: "サンデー", path: "調和", kana: "さんでー" },
+  { name: "トリビー", path: "調和", kana: "とりびー" },
+  { name: "ケリュドラ", path: "調和", kana: "けりゅどら" },
+  { name: "アストラ・ヤオ", path: "調和", kana: "あすとらやお" },
+  { name: "アスター", path: "調和", kana: "あすたー" },
+  { name: "停雲", path: "調和", kana: "ていうん" },
+  { name: "御空", path: "調和", kana: "ぎょくう" },
+  { name: "寒鴉", path: "調和", kana: "かんあ" },
+  { name: "ヴェルト", path: "虚無", kana: "うぇると" },
+  { name: "銀狼", path: "虚無", kana: "ぎんろう" },
+  { name: "カフカ", path: "虚無", kana: "かふか" },
+  { name: "ブラックスワン", path: "虚無", kana: "ぶらっくすわん" },
+  { name: "黄泉", path: "虚無", kana: "よみ" },
+  { name: "椒丘", path: "虚無", kana: "しょうきゅう" },
+  { name: "帰忘の流離人", path: "虚無", kana: "きぼうのさすらいびと" },
+  { name: "サフェル", path: "虚無", kana: "さふぇる" },
+  { name: "セイレンス", path: "虚無", kana: "せいれんす" },
+  { name: "ダリア", path: "虚無", kana: "だりあ" },
+  { name: "千冶・刃", path: "虚無", kana: "せんやじん" },
+  { name: "サンポ", path: "虚無", kana: "さんぽ" },
+  { name: "ペラ", path: "虚無", kana: "ぺら" },
+  { name: "ルカ", path: "虚無", kana: "るか" },
+  { name: "桂乃芬", path: "虚無", kana: "けいないふん" },
+  { name: "開拓者（存護）", path: "存護", kana: "かいたくしゃそんご" },
+  { name: "ジェパード", path: "存護", kana: "じぇぱーど" },
+  { name: "符玄", path: "存護", kana: "ふげん" },
+  { name: "アベンチュリン", path: "存護", kana: "あべんちゅりん" },
+  { name: "丹恒・騰荒", path: "存護", kana: "たんこうとうこう" },
+  { name: "三月なのか（存護）", path: "存護", kana: "みつきなのかそんご" },
+  { name: "白露", path: "豊穣", kana: "びゃくろ" },
+  { name: "羅刹", path: "豊穣", kana: "らせつ" },
+  { name: "フォフォ", path: "豊穣", kana: "ふぉふぉ" },
+  { name: "霊砂", path: "豊穣", kana: "れいさ" },
+  { name: "ナターシャ", path: "豊穣", kana: "なたーしゃ" },
+  { name: "リンクス", path: "豊穣", kana: "りんくす" },
+  { name: "ギャラガー", path: "豊穣", kana: "ぎゃらがー" },
+  { name: "開拓者（記憶）", path: "記憶", kana: "かいたくしゃきおく" },
+  { name: "アグライア", path: "記憶", kana: "あぐらいあ" },
+  { name: "キャストリス", path: "記憶", kana: "きゃすとりす" },
+  { name: "ヒアンシー", path: "記憶", kana: "ひあんしー" },
+  { name: "長夜月", path: "記憶", kana: "ながよづき" },
+  { name: "キュレネ", path: "記憶", kana: "きゅれね" },
+  { name: "ロビン・夏空の歌", path: "記憶", kana: "ろびんなつぞらのうた" },
+  { name: "開拓者（愉悦）", path: "愉悦", kana: "かいたくしゃゆえつ" },
+  { name: "爻光", path: "愉悦", kana: "こうこう" },
+  { name: "火花", path: "愉悦", kana: "ひばな" },
+  { name: "銀狼LV.999", path: "愉悦", kana: "ぎんろうれべる999" },
+  { name: "緋英", path: "愉悦", kana: "ひえい" },
+  { name: "アベンチュリン・波と戯れる夏", path: "愉悦", kana: "あべんちゅりんなみとたわむれるなつ" },
+  { name: "パール", path: "愉悦", kana: "ぱーる" },
+  { name: "星神★アッハ", path: "愉悦", kana: "あいおーんあっは" }
+];
 
 // 運命どうしの相性（順序は問わない）
 const GOOD_PAIRS = [
@@ -498,12 +624,120 @@ let copyTimer;
 
 const readName = () => Array.from($("name").value.trim()).slice(0, NAME_LIMIT).join("").trim();
 
-$("oshi").append(...NAMES.map(path => {
-  const group = document.createElement("optgroup");
-  group.label = path;
-  group.append(...CHARACTERS[path].map(name => new Option(name, name)));
-  return group;
-}));
+/* 推しキャラの選択欄：入力で絞り込み、一覧から選ぶ */
+let oshi = null;   // 選択中の ROSTER の要素。未選択なら null
+let active = -1;   // キーボードで選んでいる行
+
+// 全角半角・大文字小文字・カタカナひらがな・記号の違いを無視して比べる
+const normalize = text => text.normalize("NFKC").toLowerCase()
+  .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+  .replace(/[\s・.()★&]/g, "");
+
+const collator = new Intl.Collator("ja");
+const GROUPS = NAMES
+  .map(path => ({
+    path,
+    members: ROSTER.filter(c => c.path === path).sort((a, b) => collator.compare(a.kana, b.kana))
+  }))
+  .filter(g => g.members.length);
+
+const choices = () => [...$("oshi-list").querySelectorAll(".choice")];
+
+function setActive(i) {
+  const rows = choices();
+  active = rows.length ? (i + rows.length) % rows.length : -1;
+  rows.forEach((row, n) => row.classList.toggle("active", n === active));
+  if (active < 0) return $("oshi").removeAttribute("aria-activedescendant");
+  $("oshi").setAttribute("aria-activedescendant", rows[active].id);
+  rows[active].scrollIntoView({ block: "nearest" });
+}
+
+function openList(query = "") {
+  const q = normalize(query);
+  const groups = GROUPS
+    .map(g => ({ ...g, members: g.members.filter(c => normalize(c.name).includes(q) || normalize(c.kana).includes(q)) }))
+    .filter(g => g.members.length);
+  $("oshi-list").replaceChildren(...groups.map(g => {
+    const box = document.createElement("div");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", g.path);
+    const head = document.createElement("div");
+    head.className = "group-name";
+    head.setAttribute("aria-hidden", "true");
+    head.textContent = g.path;
+    box.append(head, ...g.members.map(c => {
+      const row = document.createElement("div");
+      row.className = "choice";
+      row.id = `choice-${ROSTER.indexOf(c)}`;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", c === oshi);
+      row.textContent = c.name;
+      row.addEventListener("click", () => { pick(c); $("oshi").blur(); });
+      return row;
+    }));
+    return box;
+  }));
+  if (!groups.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "一致するキャラがいません";
+    $("oshi-list").append(empty);
+  }
+  $("oshi-list").hidden = false;
+  $("oshi-list").scrollTop = 0;
+  $("oshi").setAttribute("aria-expanded", "true");
+  active = -1;
+  $("oshi").removeAttribute("aria-activedescendant");
+  const selected = choices().find(row => row.getAttribute("aria-selected") === "true");
+  if (selected && !q) $("oshi-list").scrollTop = selected.offsetTop - 60;
+}
+
+function closeList() {
+  $("oshi-list").hidden = true;
+  $("oshi").setAttribute("aria-expanded", "false");
+  $("oshi").removeAttribute("aria-activedescendant");
+}
+
+function pick(character) {
+  oshi = character;
+  $("oshi").value = oshi ? oshi.name : "";
+  $("oshi-clear").hidden = !oshi;
+  closeList();
+}
+
+// 一覧から選ばずに離れたとき：空なら解除、名前が完全に一致すれば選択、それ以外は元に戻す
+function settle() {
+  const q = normalize($("oshi").value);
+  pick(q ? ROSTER.find(c => normalize(c.name) === q) || oshi : null);
+}
+
+$("oshi").addEventListener("focus", () => {
+  $("oshi").select();
+  openList();
+  // スマホではキーボードの上に一覧が収まるよう、入力欄を画面の上へ寄せる
+  if (matchMedia("(max-width: 600px)").matches) $("oshi").scrollIntoView({ block: "start" });
+});
+$("oshi").addEventListener("click", () => { if ($("oshi-list").hidden) openList(); });
+$("oshi").addEventListener("input", () => openList($("oshi").value));
+$("oshi").addEventListener("blur", settle);
+$("oshi").addEventListener("keydown", e => {
+  if (e.isComposing) return;
+  const open = !$("oshi-list").hidden;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!open) openList();
+    setActive(e.key === "ArrowDown" ? active + 1 : active < 0 ? -1 : active - 1);
+  } else if (e.key === "Enter" && open) {
+    e.preventDefault();
+    if (active >= 0) choices()[active].click();
+  } else if (e.key === "Escape" && open) {
+    e.preventDefault();
+    pick(oshi);
+  }
+});
+// 一覧に触れても入力欄からフォーカスを外さない
+$("oshi-list").addEventListener("mousedown", e => e.preventDefault());
+$("oshi-clear").addEventListener("click", () => pick(null));
 
 function show(id) {
   for (const s of ["start", "question", "result"]) $(s).hidden = s !== id;
@@ -566,9 +800,7 @@ function renderResult() {
   const decided = first.raw > 0;  // 全問「どれも違う」なら1位は決められない
 
   const name = readName();
-  const oshi = $("oshi").value;
-  const oshiPath = NAMES.find(path => CHARACTERS[path].includes(oshi));
-  const match = decided && oshi ? { name: oshi, percent: matchPercent(ranking, oshiPath) } : null;
+  const match = decided && oshi ? { name: oshi.name, percent: matchPercent(ranking, oshi.path) } : null;
 
   $("lead").textContent = decided ? `${name || "あなた"}の運命は` : "診断結果";
   $("first").textContent = decided ? first.name : "まだ運命は定まっていない";
@@ -593,9 +825,10 @@ function renderResult() {
 
   $("match").hidden = !match;
   if (match) {
-    $("match-name").textContent = `${match.name}（${oshiPath}）`;
+    const suffix = `（${oshi.path}）`;  // 「開拓者（記憶）」のように名前に含む場合は重ねない
+    $("match-name").textContent = oshi.name.endsWith(suffix) ? oshi.name : oshi.name + suffix;
     $("match-pct").textContent = `${match.percent}%`;
-    $("match-comment").textContent = matchComment(match.percent, oshiPath === first.name);
+    $("match-comment").textContent = matchComment(match.percent, oshi.path === first.name);
   }
 
   share = shareText(name, ranking, match);
