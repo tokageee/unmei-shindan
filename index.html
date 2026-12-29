@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060a1c">
+<title>スターレイル運命診断</title>
+<style>
+:root {
+  --bg: #060a1c;
+  --panel: #0f1633;
+  --line: #39436f;
+  --gold: #e6c67a;
+  --text: #f7f5ee;
+  --sub: #b5bcd6;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --sans: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", Meiryo, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--text);
+  font: 16px/1.7 var(--sans);
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+/* 星空：大きさの違う点を、周期をずらして敷き詰める */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(1.5px 1.5px at 40px 60px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 190px 220px, #f3dfae, transparent),
+    radial-gradient(1px 1px at 120px 150px, #ffffffb0, transparent),
+    radial-gradient(1px 1px at 20px 200px, #ffffff80, transparent),
+    radial-gradient(1px 1px at 90px 30px, #ffffff90, transparent),
+    radial-gradient(1px 1px at 150px 95px, #ffffff70, transparent),
+    linear-gradient(165deg, #03040c 0%, #0a1130 55%, #131c47 100%);
+  background-size: 270px 310px, 390px 430px, 170px 210px, 230px 270px, 130px 190px, 210px 170px, 100% 100%;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 640px;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 32px 20px;
+  transition: opacity .2s ease;
+}
+#app.fading { opacity: 0; }
+h1, h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+h1:focus, h2:focus { outline: none; }
+p { margin: 0; }
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+.primary {
+  min-height: 56px;
+  padding: 12px 36px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--gold);
+  color: #14131c;
+  font-weight: 700;
+}
+.primary:active { background: #cfae60; }
+.quiet {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--sub);
+}
+
+/* スタート */
+#start { text-align: center; }
+#start h1 { font-size: clamp(2.1rem, 9.5vw, 3.6rem); color: var(--gold); }
+#start .lead { margin: 20px 0 36px; }
+#start .note { margin-top: 48px; color: var(--sub); font-size: .8rem; }
+
+/* 質問 */
+#count { color: var(--sub); font-variant-numeric: tabular-nums; }
+.progress { height: 4px; margin: 8px 0 36px; border-radius: 2px; background: #252e57; }
+#bar { height: 100%; border-radius: 2px; background: var(--gold); transition: width .2s ease; }
+#question h2 { margin-bottom: 24px; font-size: clamp(1.4rem, 5.6vw, 1.85rem); }
+#options { display: grid; gap: 12px; }
+.option {
+  width: 100%;
+  min-height: 60px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-align: left;
+  line-height: 1.5;
+}
+.option.none { background: transparent; color: var(--sub); }
+.option[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold); }
+@media (hover: hover) {
+  .option:hover { border-color: var(--gold); }
+  .primary:hover { background: #f1d698; }
+  .quiet:hover { color: var(--text); }
+}
+.nav { display: flex; justify-content: space-between; min-height: 48px; margin: 16px -16px 0; }
+#next { margin-left: auto; }
+
+/* 結果 */
+#result { text-align: center; }
+#result h2 { margin: 4px 0 12px; color: var(--gold); font-size: clamp(3.4rem, 18vw, 5.5rem); line-height: 1.2; }
+#result h2.undecided { font-size: clamp(1.7rem, 7.5vw, 2.4rem); line-height: 1.45; }
+#desc { font-size: 1.1rem; word-break: auto-phrase; text-wrap: balance; }
+#second { margin-top: 24px; color: var(--sub); }
+#second b { color: var(--text); font-family: var(--serif); font-size: 1.25em; }
+#scores { list-style: none; margin: 40px 0; padding: 0; text-align: left; }
+#scores li {
+  display: grid;
+  grid-template-columns: 3em 1fr 3.2em;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+.track { height: 10px; border-radius: 5px; background: #1d2549; overflow: hidden; }
+.fill { height: 100%; border-radius: 5px; background: #8b97c9; }
+.pct { text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
+#scores .top .name, #scores .top .pct { color: var(--gold); font-weight: 700; }
+#scores .top .fill { background: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) { #app, #bar { transition: none; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <section id="start">
+    <h1 tabindex="-1">スターレイル<br>運命診断</h1>
+    <p class="lead">20の質問で、あなたが歩む運命を占います。</p>
+    <button type="button" class="primary" id="begin">診断をはじめる</button>
+    <p class="note">個人が作った非公式のファンコンテンツです。</p>
+  </section>
+
+  <section id="question" hidden>
+    <p id="count"></p>
+    <div class="progress" id="progress" role="progressbar" aria-label="回答の進み具合" aria-valuemin="0"><div id="bar"></div></div>
+    <h2 id="text" tabindex="-1"></h2>
+    <div id="options" role="group" aria-labelledby="text"></div>
+    <div class="nav">
+      <button type="button" class="quiet" id="back">← 戻る</button>
+      <button type="button" class="quiet" id="next">次へ →</button>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <p id="lead"></p>
+    <h2 id="first" tabindex="-1"></h2>
+    <p id="desc"></p>
+    <p id="second"></p>
+    <ul id="scores" aria-label="全運命のスコア"></ul>
+    <button type="button" class="primary" id="retry">もう一度診断する</button>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ===== データ ===== */
+const PATHS = {
+  "開拓": "まだ見ぬ場所へ行くこと自体が目的",
+  "壊滅": "壊すことでしか進めない時がある",
+  "巡狩": "やられたら、相手が誰でも追い続ける",
+  "知恵": "知ることが一番の武器で、一番の楽しみ",
+  "調和": "みんなで同じ方向を向くのが一番強い",
+  "虚無": "全部どうでもいい、でもそれでいい",
+  "存護": "守るものがあるから立っていられる",
+  "豊穣": "命は増え、育ち、続いていくもの",
+  "記憶": "忘れなければ、消えたことにはならない",
+  "愉悦": "面白ければ、それが正解",
+  "純美": "美しいかどうかが、すべての基準"
+};
+
+// options: [選択肢の文, { 運命名: 点数 }]
+const QUESTIONS = [
+  { text: "休みの日、何をして過ごすのが一番好き？", options: [
+    ["行ったことのない場所へ出かける", { "開拓": 2 }],
+    ["部屋で本や動画を掘り下げる", { "知恵": 2 }],
+    ["友達と集まって騒ぐ", { "調和": 2, "愉悦": 1 }],
+    ["何もせずぼーっとする", { "虚無": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "大切な人が傷つけられたら？", options: [
+    ["相手を絶対に許さず、追い詰める", { "巡狩": 2 }],
+    ["二度と傷つかないよう守りを固める", { "存護": 2 }],
+    ["原因を調べて、仕組みから潰す", { "知恵": 2 }],
+    ["傷を癒やすことを最優先にする", { "豊穣": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "世界が明日終わるとしたら？", options: [
+    ["最後にまだ見ていない景色を見に行く", { "開拓": 2 }],
+    ["大切な人と一緒にいる", { "存護": 2, "調和": 1 }],
+    ["笑って過ごす", { "愉悦": 2 }],
+    ["特に何も変わらない", { "虚無": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "あなたにとって「強さ」とは？", options: [
+    ["誰にも負けない攻撃力", { "壊滅": 2 }],
+    ["何があっても折れない守り", { "存護": 2 }],
+    ["すべてを見通す頭脳", { "知恵": 2 }],
+    ["仲間をまとめる力", { "調和": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "失敗した時、まず何をする？", options: [
+    ["原因を徹底的に分析する", { "知恵": 2 }],
+    ["すぐに次へ進む", { "開拓": 2 }],
+    ["失敗した相手・原因に報いる方法を考える", { "巡狩": 2 }],
+    ["笑い話にして流す", { "愉悦": 2, "虚無": 1 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "理想の生き方は？", options: [
+    ["自由に旅をして回る", { "開拓": 2 }],
+    ["一つの道を極める", { "巡狩": 2, "知恵": 1 }],
+    ["誰かの役に立ち続ける", { "豊穣": 2, "存護": 1 }],
+    ["美しく生きる", { "純美": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "敵と対峙した時、大事なのは？", options: [
+    ["先手で叩き潰す", { "壊滅": 2 }],
+    ["相手の弱点を見抜く", { "知恵": 2 }],
+    ["味方を守りながら戦う", { "存護": 2 }],
+    ["戦わずに済む道を探す", { "調和": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "思い出についてどう思う？", options: [
+    ["忘れたくない、全部覚えていたい", { "記憶": 2 }],
+    ["過去より未来が大事", { "開拓": 2 }],
+    ["辛い思い出は忘れたい", { "虚無": 1, "豊穣": 1 }],
+    ["思い出は今を楽しくする材料", { "愉悦": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "人に褒められて一番嬉しいのは？", options: [
+    ["「面白いね」", { "愉悦": 2 }],
+    ["「頼りになるね」", { "存護": 2 }],
+    ["「頭いいね」", { "知恵": 2 }],
+    ["「美しいね」", { "純美": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "ルールや秩序について？", options: [
+    ["守るべきものだと思う", { "存護": 2, "調和": 1 }],
+    ["壊すべき時もある", { "壊滅": 2 }],
+    ["自分なりの基準で判断する", { "巡狩": 2 }],
+    ["どうでもいい", { "虚無": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "仲間と意見が割れたら？", options: [
+    ["話し合って全員が納得する形を探す", { "調和": 2 }],
+    ["正しいと思う方を貫く", { "巡狩": 2, "知恵": 1 }],
+    ["自分が引いて場を収める", { "存護": 1, "豊穣": 1 }],
+    ["面白い方に乗る", { "愉悦": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "命についてどう思う？", options: [
+    ["増え、育ち、続いていくもの", { "豊穣": 2 }],
+    ["いつか消えるからこそ美しい", { "純美": 2, "記憶": 1 }],
+    ["消えても記憶に残ればいい", { "記憶": 2 }],
+    ["特に意味はない", { "虚無": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "新しいことを始める時？", options: [
+    ["とりあえず飛び込む", { "開拓": 2, "壊滅": 1 }],
+    ["まず徹底的に調べる", { "知恵": 2 }],
+    ["仲間を集めてから始める", { "調和": 2 }],
+    ["気が向いたらやる", { "愉悦": 1, "虚無": 1 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "あなたを動かす一番の燃料は？", options: [
+    ["怒りや執念", { "巡狩": 2, "壊滅": 1 }],
+    ["好奇心", { "知恵": 2, "開拓": 1 }],
+    ["誰かを守りたい気持ち", { "存護": 2 }],
+    ["楽しさ", { "愉悦": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "孤独について？", options: [
+    ["一人の時間が必要", { "知恵": 1, "虚無": 1 }],
+    ["仲間といる方が好き", { "調和": 2 }],
+    ["一人でも旅はできる", { "開拓": 2 }],
+    ["孤独も美しい", { "純美": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "「正義」について？", options: [
+    ["悪は必ず裁かれるべき", { "巡狩": 2 }],
+    ["弱い者を守ることが正義", { "存護": 2 }],
+    ["正義なんて人それぞれ", { "虚無": 2 }],
+    ["みんなが幸せになることが正義", { "調和": 2, "豊穣": 1 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "記録や写真を残すのは？", options: [
+    ["忘れないため", { "記憶": 2 }],
+    ["後で見返して楽しむため", { "愉悦": 1, "記憶": 1 }],
+    ["あまり残さない", { "虚無": 1, "開拓": 1 }],
+    ["美しい瞬間を残すため", { "純美": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "困難にぶつかったら？", options: [
+    ["力ずくでも突破する", { "壊滅": 2 }],
+    ["知恵で乗り越える", { "知恵": 2 }],
+    ["仲間と力を合わせる", { "調和": 2 }],
+    ["流れに身を任せる", { "豊穣": 1, "虚無": 1 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "理想の世界は？", options: [
+    ["争いのない調和した世界", { "調和": 2 }],
+    ["誰もが自由に旅できる世界", { "開拓": 2 }],
+    ["命が満ち溢れる世界", { "豊穣": 2 }],
+    ["美しいものだけが残る世界", { "純美": 2 }],
+    ["どれも違う", {}]
+  ] },
+  { text: "最後に、あなたの信念に一番近いのは？", options: [
+    ["「やられたら、やり返す」", { "巡狩": 2 }],
+    ["「知ることが、生きること」", { "知恵": 2 }],
+    ["「守るものがあるから、立てる」", { "存護": 2 }],
+    ["「面白ければ、それでいい」", { "愉悦": 2 }],
+    ["どれも違う", {}]
+  ] }
+];
+
+/* ===== スコア計算 ===== */
+const NAMES = Object.keys(PATHS);
+
+// 運命ごとの、取りうる最大点（各質問で最も多く入る選択肢を選んだ場合の合計）
+const MAX = Object.fromEntries(NAMES.map(name => [
+  name,
+  QUESTIONS.reduce((sum, q) => sum + Math.max(...q.options.map(([, pts]) => pts[name] || 0)), 0)
+]));
+
+// answers[i] は質問iで選んだ選択肢の番号。点数は持ち回らず、毎回ここで最初から数え直す。
+function rank(answers) {
+  const gained = answers.map((choice, i) => QUESTIONS[i].options[choice][1]);
+  const last = gained[QUESTIONS.length - 1] || {};
+  return NAMES
+    .map(name => {
+      const raw = gained.reduce((sum, pts) => sum + (pts[name] || 0), 0);
+      return { name, raw, max: MAX[name], ratio: raw / MAX[name], last: last[name] || 0 };
+    })
+    .sort((a, b) =>
+      b.raw * a.max - a.raw * b.max ||  // 1. 割合（誤差が出ないよう整数で比較）
+      b.last - a.last ||                // 2. 最後の質問（Q20）で加点された運命
+      b.raw - a.raw);                   // 3. 生の合計点（それも同じなら PATHS の並び順）
+}
+
+/* ===== 画面 ===== */
+const $ = id => document.getElementById(id);
+const FADE_MS = 200;
+let answers = [];
+let current = 0;
+let busy = false;
+
+function show(id) {
+  for (const s of ["start", "question", "result"]) $(s).hidden = s !== id;
+  window.scrollTo(0, 0);
+  $(id).querySelector("h1, h2").focus({ preventScroll: true });
+}
+
+// フェードアウト → 描画 → フェードイン。終わるまで操作を受け付けず、連打での誤回答を防ぐ。
+function transition(render) {
+  if (busy) return;
+  busy = true;
+  $("app").classList.add("fading");
+  setTimeout(() => {
+    render();
+    $("app").classList.remove("fading");
+    setTimeout(() => { busy = false; }, FADE_MS);
+  }, FADE_MS);
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[current];
+  const total = QUESTIONS.length;
+  $("count").textContent = `${current + 1} / ${total}`;
+  $("bar").style.width = `${(current + 1) / total * 100}%`;
+  $("progress").setAttribute("aria-valuemax", total);
+  $("progress").setAttribute("aria-valuenow", current + 1);
+  $("text").textContent = q.text;
+  $("options").replaceChildren(...q.options.map(([label, pts], i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = Object.keys(pts).length ? "option" : "option none";
+    b.textContent = label;
+    b.setAttribute("aria-pressed", answers[current] === i);
+    b.addEventListener("click", () => choose(i));
+    return b;
+  }));
+  $("back").hidden = current === 0;
+  $("next").hidden = answers[current] === undefined;
+  show("question");
+}
+
+function choose(i) {
+  if (busy) return;
+  answers[current] = i;
+  [...$("options").children].forEach((b, n) => b.setAttribute("aria-pressed", n === i));
+  forward();
+}
+
+function forward() {
+  transition(() => {
+    if (current === QUESTIONS.length - 1) return renderResult();
+    current++;
+    renderQuestion();
+  });
+}
+
+function renderResult() {
+  const ranking = rank(answers);
+  const [first, second] = ranking;
+  const decided = first.raw > 0;  // 全問「どれも違う」なら1位は決められない
+
+  $("lead").textContent = decided ? "あなたの運命は" : "診断結果";
+  $("first").textContent = decided ? first.name : "まだ運命は定まっていない";
+  $("first").classList.toggle("undecided", !decided);
+  $("desc").textContent = decided ? PATHS[first.name] : "どの運命にも点が入りませんでした";
+  $("second").hidden = second.raw === 0;
+  const b = document.createElement("b");
+  b.textContent = second.name;
+  $("second").replaceChildren("あなたの中には ", b, " も眠っている");
+
+  $("scores").replaceChildren(...ranking.map((r, i) => {
+    const pct = Math.round(r.ratio * 100);
+    const li = document.createElement("li");
+    if (decided && i === 0) li.className = "top";
+    li.innerHTML = '<span class="name"></span><div class="track"><div class="fill"></div></div><span class="pct"></span>';
+    li.querySelector(".name").textContent = r.name;
+    li.querySelector(".fill").style.width = `${r.ratio * 100}%`;
+    li.querySelector(".pct").textContent = `${pct}%`;
+    return li;
+  }));
+  show("result");
+}
+
+$("begin").addEventListener("click", () => transition(() => {
+  answers = [];
+  current = 0;
+  renderQuestion();
+}));
+$("back").addEventListener("click", () => transition(() => { current--; renderQuestion(); }));
+$("next").addEventListener("click", () => { if (!busy) forward(); });
+$("retry").addEventListener("click", () => transition(() => {
+  answers = [];
+  current = 0;
+  show("start");
+}));
+</script>
+</body>
+</html>
